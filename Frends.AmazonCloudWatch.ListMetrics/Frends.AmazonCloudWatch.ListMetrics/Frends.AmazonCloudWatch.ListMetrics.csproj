@@ -16,9 +16,6 @@
         <RepositoryUrl>https://github.com/FrendsPlatform/Frends.AmazonCloudWatch/tree/main/Frends.AmazonCloudWatch.ListMetrics</RepositoryUrl>
         <Nullable>disable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
-        <NoWarn>
-            CS1591, <!-- StyleCop SA1602 already enforces documentation for enum members -->
-        </NoWarn>
     </PropertyGroup>
 
     <ItemGroup>

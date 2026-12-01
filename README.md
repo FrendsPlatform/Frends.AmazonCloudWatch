@@ -7,6 +7,7 @@ Frends tasks for AmazonCloudWatch related operations.
 
 - [Frends.AmazonCloudWatch.PutMetricData](Frends.AmazonCloudWatch.PutMetricData/README.md)
 - [Frends.AmazonCloudWatch.GetMetricData](Frends.AmazonCloudWatch.GetMetricData/README.md)
+- [Frends.AmazonCloudWatch.ListMetrics](Frends.AmazonCloudWatch.ListMetrics/README.md)
 
 # Contributing
 

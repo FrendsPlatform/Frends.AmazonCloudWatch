@@ -1,7 +1,5 @@
 using Amazon.CloudWatch.Model;
-using Dimension = Frends.AmazonCloudWatch.ListMetrics.Definitions.Dimension;
-using MetricInfo = Frends.AmazonCloudWatch.ListMetrics.Definitions.MetricInfo;
-using Result = Frends.AmazonCloudWatch.ListMetrics.Definitions.Result;
+using Frends.AmazonCloudWatch.ListMetrics.Definitions;
 
 namespace Frends.AmazonCloudWatch.ListMetrics.Helpers;
 
@@ -21,7 +19,7 @@ internal static class ResultMapper
                     Namespace = metric.Namespace,
                     MetricName = metric.MetricName,
                     Dimensions = (metric.Dimensions ?? [])
-                        .Select(d => new Dimension { Name = d.Name, Value = d.Value })
+                        .Select(d => new Definitions.Dimension { Name = d.Name, Value = d.Value })
                         .ToList(),
                     OwningAccount = index < accounts.Count ? accounts[index] : null,
                 })

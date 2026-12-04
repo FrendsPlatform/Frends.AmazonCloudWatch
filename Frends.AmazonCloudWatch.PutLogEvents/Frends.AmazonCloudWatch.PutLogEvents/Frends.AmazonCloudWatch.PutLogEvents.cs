@@ -56,16 +56,17 @@ public static class AmazonCloudWatch
                 Error = null,
             };
         }
-        catch (RejectedEventsException ex) when (!options.ThrowErrorOnFailure)
-        {
-            var result = ex.Handle(options);
-            result.EventsSent = ex.AcceptedCount;
-            result.RejectedEvents = ex.RejectedEvents;
-            return result;
-        }
         catch (Exception ex)
         {
-            return ex.Handle(options);
+            var result = ex.Handle(options);
+
+            if (ex is RejectedEventsException rejectedException)
+            {
+                result.EventsSent = rejectedException.AcceptedCount;
+                result.RejectedEvents = rejectedException.RejectedEvents;
+            }
+
+            return result;
         }
     }
 }

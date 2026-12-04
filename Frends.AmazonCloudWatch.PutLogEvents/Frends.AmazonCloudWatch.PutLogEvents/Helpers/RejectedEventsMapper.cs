@@ -1,6 +1,6 @@
 using Amazon.CloudWatchLogs.Model;
+using Frends.AmazonCloudWatch.PutLogEvents.Definitions;
 using Frends.AmazonCloudWatch.PutLogEvents.Enums;
-using RejectedLogEvent = Frends.AmazonCloudWatch.PutLogEvents.Definitions.RejectedLogEvent;
 
 namespace Frends.AmazonCloudWatch.PutLogEvents.Helpers;
 

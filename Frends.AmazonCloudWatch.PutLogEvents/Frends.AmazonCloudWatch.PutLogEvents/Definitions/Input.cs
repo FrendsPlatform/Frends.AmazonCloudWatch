@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Frends.AmazonCloudWatch.PutLogEvents.Attributes;
 
 namespace Frends.AmazonCloudWatch.PutLogEvents.Definitions;
 
@@ -34,11 +35,20 @@ public class Input
     /// - the events are not in chronological order by Timestamp,
     /// - the events span more than 24 hours,
     /// - the total size exceeds 1 MB (sum of the UTF-8 messages plus 26 bytes per event).
-    /// Result.RejectedEvents[].Index refers directly to the position in this list.
     /// </summary>
     /// <example>[{ Message = "Order 42 processed", Timestamp = DateTime.UtcNow }]</example>
     [Required]
     [MinLength(1, ErrorMessage = "At least one log event is required.")]
     [MaxLength(10000, ErrorMessage = "A single request can contain at most 10000 log events.")]
     public LogEntry[] LogEvents { get; set; }
+
+    /// <summary>
+    /// Optional time zone of timestamps that have no time zone information
+    /// (DateTime kind Unspecified, e.g. values from a database or JSON without "Z" or an offset).
+    /// If empty, such timestamps are treated as UTC. Timestamps that are already UTC or local are not affected.
+    /// </summary>
+    /// <example>Europe/Warsaw</example>
+    [DisplayFormat(DataFormatString = "Text")]
+    [TimeZoneId]
+    public string TimeZone { get; set; }
 }

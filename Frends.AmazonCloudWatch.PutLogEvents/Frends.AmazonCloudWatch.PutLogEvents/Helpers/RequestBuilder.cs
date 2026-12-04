@@ -1,6 +1,5 @@
 using Amazon.CloudWatchLogs.Model;
-using Input = Frends.AmazonCloudWatch.PutLogEvents.Definitions.Input;
-using LogEntry = Frends.AmazonCloudWatch.PutLogEvents.Definitions.LogEntry;
+using Frends.AmazonCloudWatch.PutLogEvents.Definitions;
 
 namespace Frends.AmazonCloudWatch.PutLogEvents.Helpers;
 
@@ -9,23 +8,46 @@ internal static class RequestBuilder
     /// <summary>
     /// Builds the request with events in the input order, so request indexes match Input.LogEvents indexes.
     /// </summary>
-    internal static PutLogEventsRequest Build(Input input) => new()
+    internal static PutLogEventsRequest Build(Input input)
     {
-        LogGroupName = input.LogGroupName,
-        LogStreamName = input.LogStreamName,
-        LogEvents = input.LogEvents.Select(ToEvent).ToList(),
-    };
+        var timeZone = string.IsNullOrWhiteSpace(input.TimeZone)
+            ? TimeZoneInfo.Utc
+            : TimeZoneInfo.FindSystemTimeZoneById(input.TimeZone);
 
-    private static InputLogEvent ToEvent(LogEntry logEvent) => new()
+        var errors = new List<string>();
+        var events = input.LogEvents
+            .Select((e, i) => ToEvent(e, i, timeZone, errors))
+            .ToList();
+
+        if (errors.Count > 0)
+            throw new System.ComponentModel.DataAnnotations.ValidationException($"Validation failed:\n{string.Join("\n", errors)}");
+
+        return new PutLogEventsRequest
+        {
+            LogGroupName = input.LogGroupName,
+            LogStreamName = input.LogStreamName,
+            LogEvents = events,
+        };
+    }
+
+    private static InputLogEvent ToEvent(LogEntry logEvent, int index, TimeZoneInfo timeZone, List<string> errors)
     {
-        Message = logEvent.Message,
-        Timestamp = ToUtc(logEvent.Timestamp.Value),
-    };
+        var timestamp = logEvent.Timestamp.Value;
+        if (timestamp.Kind == DateTimeKind.Unspecified && timeZone.IsInvalidTime(timestamp))
+        {
+            errors.Add($"Input.LogEvents[{index}]: Timestamp {timestamp:yyyy-MM-dd HH:mm:ss} does not exist in time zone '{timeZone.Id}' (skipped by a daylight saving change).");
+            return null;
+        }
 
-    // The AWS SDK treats DateTimeKind.Unspecified as local time of the machine, which would make
-    // the stored time depend on the Agent's time zone. Unspecified is therefore treated as UTC.
-    private static DateTime ToUtc(DateTime timestamp) =>
+        return new InputLogEvent
+        {
+            Message = logEvent.Message,
+            Timestamp = ToUtc(timestamp, timeZone),
+        };
+    }
+
+    private static DateTime ToUtc(DateTime timestamp, TimeZoneInfo timeZone) =>
         timestamp.Kind == DateTimeKind.Unspecified
-            ? DateTime.SpecifyKind(timestamp, DateTimeKind.Utc)
+            ? TimeZoneInfo.ConvertTimeToUtc(timestamp, timeZone)
             : timestamp.ToUniversalTime();
 }

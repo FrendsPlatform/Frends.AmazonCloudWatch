@@ -21,7 +21,7 @@ internal abstract class TestBase
 
     protected static string LogGroupName { get; } = "/frends/tests/cloudwatch-logs";
 
-    protected static string LogStreamName { get; } =
+    protected string LogStreamName { get; } =
         $"test-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}";
 
     protected string AccessKey { get; }
@@ -31,8 +31,7 @@ internal abstract class TestBase
     [OneTimeSetUp]
     public async Task EnsureLogGroupAndStream()
     {
-        using var client = new AmazonCloudWatchLogsClient(
-            new BasicAWSCredentials(AccessKey, SecretKey), RegionEndpoint.EUNorth1);
+        using var client = CreateLogsClient();
 
         try
         {
@@ -42,16 +41,30 @@ internal abstract class TestBase
         {
         }
 
+        await client.CreateLogStreamAsync(new CreateLogStreamRequest
+        {
+            LogGroupName = LogGroupName,
+            LogStreamName = LogStreamName,
+        });
+    }
+
+    [OneTimeTearDown]
+    public async Task DeleteLogStream()
+    {
+        using var client = CreateLogsClient();
+
         try
         {
-            await client.CreateLogStreamAsync(new CreateLogStreamRequest
+            // Deletes the stream together with its events. The shared log group is left in place.
+            await client.DeleteLogStreamAsync(new DeleteLogStreamRequest
             {
                 LogGroupName = LogGroupName,
                 LogStreamName = LogStreamName,
             });
         }
-        catch (ResourceAlreadyExistsException)
+        catch (ResourceNotFoundException)
         {
+            // Setup failed before the stream was created, or it was already deleted.
         }
     }
 
@@ -81,4 +94,7 @@ internal abstract class TestBase
 
     protected TemporaryAwsProfile CreateTemporaryAwsProfile() =>
         new(AccessKey, SecretKey);
+
+    private AmazonCloudWatchLogsClient CreateLogsClient() =>
+    new(new BasicAWSCredentials(AccessKey, SecretKey), RegionEndpoint.EUNorth1);
 }

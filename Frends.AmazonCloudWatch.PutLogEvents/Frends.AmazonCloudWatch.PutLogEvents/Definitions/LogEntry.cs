@@ -12,7 +12,8 @@ public class LogEntry
     /// </summary>
     /// <example>Order 42 processed</example>
     [DisplayFormat(DataFormatString = "Text")]
-    [Required(AllowEmptyStrings = false)]
+    [Required(AllowEmptyStrings = true)]
+    [MinLength(1)]
     public string Message { get; set; }
 
     /// <summary>

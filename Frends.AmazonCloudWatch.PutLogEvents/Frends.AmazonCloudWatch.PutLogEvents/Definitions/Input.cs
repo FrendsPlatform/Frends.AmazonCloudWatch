@@ -23,18 +23,18 @@ public class Input
     /// </summary>
     /// <example>orders-service</example>
     [DisplayFormat(DataFormatString = "Text")]
-    [Required]
+    [Required(AllowEmptyStrings = true)]
     [StringLength(512, MinimumLength = 1)]
     [RegularExpression(@"^[^:*]+$", ErrorMessage = "Log stream name can't contain colons or asterisks.")]
     public string LogStreamName { get; set; }
 
     /// <summary>
-    /// Log events published in a single request, 1 to 10000 items.
-    /// The events are sent as given, the task does not sort them. CloudWatch fails the whole request
+    /// log events published in a single request, 1 to 10000 items.
+    /// the events are sent as given, the task does not sort them. cloudwatch fails the whole request
     /// (nothing is stored) when:
-    /// - the events are not in chronological order by Timestamp,
-    /// - the events span more than 24 hours,
-    /// - the total size exceeds 1 MB (sum of the UTF-8 messages plus 26 bytes per event).
+    /// - the events are not in chronological order by timestamp,
+    /// - the valid events (not older than 14 days and not more than 2 hours in the future) span more than 24 hours,
+    /// - the total size exceeds 1 mb (sum of the utf-8 messages plus 26 bytes per event).
     /// </summary>
     /// <example>[{ Message = "Order 42 processed", Timestamp = DateTime.UtcNow }]</example>
     [Required]

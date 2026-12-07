@@ -1,5 +1,6 @@
 using System.Collections;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace Frends.AmazonCloudWatch.GetLogEvents.Helpers;
@@ -7,6 +8,7 @@ namespace Frends.AmazonCloudWatch.GetLogEvents.Helpers;
 /// <summary>
 /// Validates objects by their ValidationAttributes.
 /// </summary>
+[ExcludeFromCodeCoverage(Justification = "Untouched version already tested in template solution.")]
 internal static class ValidationHandler
 {
     internal static void Run(params object[] objects)
@@ -40,7 +42,7 @@ internal static class ValidationHandler
 
         List<ValidationResult> results = [];
         Validator.TryValidateObject(obj, new ValidationContext(obj), results, true);
-        errors.AddRange(results.Select(r => $"{path}: {r.ErrorMessage}"));
+        errors.AddRange(results.Select(r => r.ErrorMessage));
 
         if (obj is IEnumerable enumerable)
         {

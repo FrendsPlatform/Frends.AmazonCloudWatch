@@ -22,7 +22,7 @@ public class Connection
     /// AWS Region to connect to.
     /// </summary>
     /// <example>EuNorth1</example>
-    public Regions Region { get; set; }
+    public Region Region { get; set; }
 
     /// <summary>
     /// AWS access key ID used for authentication.

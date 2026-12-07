@@ -24,9 +24,9 @@ internal static partial class ClientFactory
             : new AmazonCloudWatchLogsClient(credentials, region);
     }
 
-    private static RegionEndpoint GetRegion(Regions region)
+    internal static RegionEndpoint GetRegion(Region region)
     {
-        if (region == Regions.Undefined) return null;
+        if (region == Region.Undefined) return null;
 
         var systemName = RegionNameRegex()
             .Replace(region.ToString(), "-")

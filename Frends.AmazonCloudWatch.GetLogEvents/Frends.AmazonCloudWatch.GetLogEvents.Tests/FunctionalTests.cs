@@ -150,7 +150,7 @@ internal class FunctionalTests : TestBase
         var connection = new Connection
         {
             AuthenticationType = AuthenticationType.DefaultCredentialChain,
-            Region = Regions.EuNorth1,
+            Region = Region.EuNorth1,
         };
 
         var result = await AmazonCloudWatch.GetLogEvents(DefaultInput(), connection, DefaultOptions(), CancellationToken.None);
@@ -166,7 +166,7 @@ internal class FunctionalTests : TestBase
         var connection = new Connection
         {
             AuthenticationType = AuthenticationType.AwsProfile,
-            Region = Regions.EuNorth1,
+            Region = Region.EuNorth1,
             ProfileName = profile.ProfileName,
             ProfilesLocation = profile.ProfilesLocation,
         };
@@ -183,7 +183,7 @@ internal class FunctionalTests : TestBase
         var connection = new Connection
         {
             AuthenticationType = AuthenticationType.AwsProfile,
-            Region = Regions.EuNorth1,
+            Region = Region.EuNorth1,
             ProfileName = "profile-that-does-not-exist",
         };
         var options = DefaultOptions();

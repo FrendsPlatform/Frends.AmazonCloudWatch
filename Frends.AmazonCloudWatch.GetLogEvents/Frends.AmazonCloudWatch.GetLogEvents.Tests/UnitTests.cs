@@ -1,6 +1,8 @@
 using Amazon.CloudWatchLogs;
 using Amazon.CloudWatchLogs.Model;
 using Frends.AmazonCloudWatch.GetLogEvents.Definitions;
+using Frends.AmazonCloudWatch.GetLogEvents.Enums;
+using Frends.AmazonCloudWatch.GetLogEvents.Helpers;
 using Frends.AmazonCloudWatch.GetLogEvents.Tests.Helpers;
 using NSubstitute;
 using NUnit.Framework;
@@ -23,6 +25,15 @@ internal class UnitTests
         Assert.That(fake.Requests[0].NextToken, Is.Null);
         Assert.That(fake.Requests[1].NextToken, Is.EqualTo("t1"));
         Assert.That(fake.Requests[2].Limit, Is.EqualTo(1));
+    }
+
+    [TestCase(Region.Undefined, null)]
+    [TestCase(Region.EuNorth1, "eu-north-1")]
+    public void ShouldResolveRegion(Region region, string expectedSystemName)
+    {
+        var endpoint = ClientFactory.GetRegion(region);
+
+        Assert.That(endpoint?.SystemName, Is.EqualTo(expectedSystemName));
     }
 
     [Test]

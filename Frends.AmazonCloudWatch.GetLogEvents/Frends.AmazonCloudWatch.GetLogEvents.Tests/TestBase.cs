@@ -97,7 +97,7 @@ internal abstract class TestBase
     protected Connection DefaultConnection() => new()
     {
         AuthenticationType = AuthenticationType.AccessKey,
-        Region = Regions.EuNorth1,
+        Region = Region.EuNorth1,
         AccessKeyId = AccessKey,
         SecretAccessKey = SecretKey,
     };

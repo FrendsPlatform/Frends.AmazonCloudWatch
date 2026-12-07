@@ -3,7 +3,7 @@ namespace Frends.AmazonCloudWatch.GetLogEvents.Enums;
 /// <summary>
 /// AWS regions. Undefined lets the AWS SDK resolve the region from the environment.
 /// </summary>
-public enum Regions
+public enum Region
 {
 #pragma warning disable SA1602 // Self explanatory.
     Undefined,

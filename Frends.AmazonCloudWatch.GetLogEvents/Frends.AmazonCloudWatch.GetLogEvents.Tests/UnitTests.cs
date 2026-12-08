@@ -62,6 +62,21 @@ internal class UnitTests
     }
 
     [Test]
+    public async Task ShouldReturnNewestEventsFirstAcrossPagesWhenNotStartingFromHead()
+    {
+        var fake = Fake(
+            PageWithMessages("f1", "b1", "msg3", "msg4"),
+            PageWithMessages("f2", "b1", "msg1", "msg2"));
+        var input = ValidInput();
+        input.Limit = 4;
+        input.StartFromHead = false;
+
+        var result = await Run(input, fake);
+
+        Assert.That(result.Events.Select(e => e.Message), Is.EqualTo(["msg4", "msg3", "msg2", "msg1"]));
+    }
+
+    [Test]
     public async Task ShouldMapEventsAndConvertTimesToUtc()
     {
         var fake = Fake(Page(1, "t1"), Page(0, "t1"));
@@ -92,12 +107,12 @@ internal class UnitTests
     }
 
     [Test]
-    public void ShouldThrowWhenInputIsInvalidAndThrowErrorOnFailureIsTrue()
+    public async Task ShouldThrowWhenInputIsInvalidAndThrowErrorOnFailureIsTrue()
     {
         var input = ValidInput();
         input.LogStreamName = "bad:name";
 
-        Assert.ThrowsAsync<System.ComponentModel.DataAnnotations.ValidationException>(() => Run(input, Fake()));
+        await Assert.ThrowsAsync<System.ComponentModel.DataAnnotations.ValidationException>(() => Run(input, Fake()));
     }
 
     [Test]
@@ -146,6 +161,21 @@ internal class UnitTests
             .. Enumerable.Range(0, count).Select(i => new OutputLogEvent
             {
                 Message = $"msg{i}",
+                Timestamp = new DateTime(2025, 1, 31, 12, 0, 0, DateTimeKind.Utc),
+                IngestionTime = new DateTime(2025, 1, 31, 12, 0, 1, DateTimeKind.Utc),
+            }),
+        ],
+        NextForwardToken = forward,
+        NextBackwardToken = backward,
+    };
+
+    private static GetLogEventsResponse PageWithMessages(string forward, string backward, params string[] messages) => new()
+    {
+        Events =
+        [
+            .. messages.Select(message => new OutputLogEvent
+            {
+                Message = message,
                 Timestamp = new DateTime(2025, 1, 31, 12, 0, 0, DateTimeKind.Utc),
                 IngestionTime = new DateTime(2025, 1, 31, 12, 0, 1, DateTimeKind.Utc),
             }),

@@ -52,7 +52,8 @@ public static class AmazonCloudWatch
                 var request = RequestBuilder.Build(input, input.Limit - events.Count, token);
                 var response = await client.GetLogEventsAsync(request, cancellationToken);
 
-                events.AddRange((response.Events ?? []).Select(ResultMapper.Map));
+                var pageEvents = (response.Events ?? []).Select(ResultMapper.Map);
+                events.AddRange(input.StartFromHead ? pageEvents : pageEvents.Reverse());
 
                 // CloudWatch returns the same token when the end of the stream is reached.
                 var nextToken = input.StartFromHead ? response.NextForwardToken : response.NextBackwardToken;

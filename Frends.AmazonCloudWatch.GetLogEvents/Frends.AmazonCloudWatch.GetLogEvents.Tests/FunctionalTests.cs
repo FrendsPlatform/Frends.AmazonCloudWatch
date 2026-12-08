@@ -46,7 +46,7 @@ internal class FunctionalTests : TestBase
         var result = await AmazonCloudWatch.GetLogEvents(input, DefaultConnection(), DefaultOptions(), CancellationToken.None);
 
         Assert.That(result.Success, Is.True);
-        Assert.That(result.Events.Select(e => e.Message), Is.EquivalentTo(["Test log message 3", "Test log message 4"]));
+        Assert.That(result.Events.Select(e => e.Message), Is.EqualTo(["Test log message 4", "Test log message 3"]));
     }
 
     [Test]
@@ -90,12 +90,12 @@ internal class FunctionalTests : TestBase
     }
 
     [Test]
-    public void ShouldThrowWhenLogStreamDoesNotExistAndThrowErrorOnFailureIsTrue()
+    public async Task ShouldThrowWhenLogStreamDoesNotExistAndThrowErrorOnFailureIsTrue()
     {
         var input = DefaultInput();
         input.LogStreamName = "stream-that-does-not-exist";
 
-        Assert.ThrowsAsync<Amazon.CloudWatchLogs.Model.ResourceNotFoundException>(() =>
+        await Assert.ThrowsAsync<Amazon.CloudWatchLogs.Model.ResourceNotFoundException>(() =>
             AmazonCloudWatch.GetLogEvents(input, DefaultConnection(), DefaultOptions(), CancellationToken.None));
     }
 

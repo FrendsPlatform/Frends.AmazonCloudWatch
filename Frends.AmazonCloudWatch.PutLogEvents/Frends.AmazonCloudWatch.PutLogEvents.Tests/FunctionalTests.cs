@@ -8,8 +8,6 @@ namespace Frends.AmazonCloudWatch.PutLogEvents.Tests;
 [TestFixture]
 internal class FunctionalTests : TestBase
 {
-    private const string TokyoTimeZone = "Asia/Tokyo";
-
     [Test]
     public async Task ShouldPutSingleLogEvent()
     {

@@ -1,6 +1,5 @@
 using Amazon.CloudWatchLogs.Model;
 using Newtonsoft.Json.Linq;
-using QueryStatistics = Frends.AmazonCloudWatch.RunLogsInsightsQuery.Definitions.QueryStatistics;
 
 namespace Frends.AmazonCloudWatch.RunLogsInsightsQuery.Helpers;
 
@@ -21,7 +20,7 @@ internal static class ResultMapper
         return row;
     }
 
-    internal static QueryStatistics MapStatistics(Amazon.CloudWatchLogs.Model.QueryStatistics statistics) => new()
+    internal static Definitions.QueryStatistics MapStatistics(QueryStatistics statistics) => new()
     {
         RecordsMatched = statistics?.RecordsMatched ?? 0,
         RecordsScanned = statistics?.RecordsScanned ?? 0,

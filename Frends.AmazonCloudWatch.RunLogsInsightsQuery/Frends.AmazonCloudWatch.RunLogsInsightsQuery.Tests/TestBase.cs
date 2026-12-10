@@ -1,25 +1,136 @@
+using Amazon;
+using Amazon.CloudWatchLogs;
+using Amazon.CloudWatchLogs.Model;
+using Amazon.Runtime;
 using dotenv.net;
 using Frends.AmazonCloudWatch.RunLogsInsightsQuery.Definitions;
+using Frends.AmazonCloudWatch.RunLogsInsightsQuery.Enums;
+using Frends.AmazonCloudWatch.RunLogsInsightsQuery.Tests.Helpers;
+using NUnit.Framework;
+using InvalidOperationException = System.InvalidOperationException;
 
 namespace Frends.AmazonCloudWatch.RunLogsInsightsQuery.Tests;
 
 internal abstract class TestBase
 {
+    protected const int SeededEventCount = 5;
+
     internal TestBase()
     {
-        // TODO: Here you can load environment variables used in tests
         DotEnv.Load();
-        SecretKey = GetEnvVar("FRENDS_SECRET_KEY");
+        AccessKey = GetEnvVar("AWS_ACCESS_KEY_ID");
+        SecretKey = GetEnvVar("AWS_SECRET_ACCESS_KEY");
     }
 
-    // TODO: Replace with your secret key or remove if not needed
-    protected string SecretKey { get; set; }
+    protected static DateTime FirstEventTime { get; } = DateTime.UtcNow.AddMinutes(-30);
 
-    protected static Input DefaultInput() => new();
+    protected static string LogGroupName => "/frends/tests/cloudwatch-logs";
 
-    protected static Connection DefaultConnection() => new();
+    protected static string LogStreamName { get; } =
+        $"test-insights-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}";
 
-    protected static Options DefaultOptions() => new();
+    // Limits every query to the events seeded by this test run, the log group is shared with other tests.
+    protected static string StreamFilter => $"filter @logStream = '{LogStreamName}'";
+
+    private string AccessKey { get; }
+
+    private string SecretKey { get; }
+
+    [OneTimeSetUp]
+    public async Task SeedLogStream()
+    {
+        using var client = new AmazonCloudWatchLogsClient(
+            new BasicAWSCredentials(AccessKey, SecretKey),
+            RegionEndpoint.EUNorth1);
+
+        try
+        {
+            await client.CreateLogGroupAsync(new CreateLogGroupRequest { LogGroupName = LogGroupName });
+        }
+        catch (ResourceAlreadyExistsException)
+        {
+        }
+
+        await client.CreateLogStreamAsync(
+            new CreateLogStreamRequest
+            {
+                LogGroupName = LogGroupName,
+                LogStreamName = LogStreamName,
+            });
+
+        await client.PutLogEventsAsync(
+            new PutLogEventsRequest
+            {
+                LogGroupName = LogGroupName,
+                LogStreamName = LogStreamName,
+                LogEvents = Enumerable.Range(0, SeededEventCount)
+                    .Select(i => new InputLogEvent
+                    {
+                        Message = $"Test log message {i}",
+                        Timestamp = FirstEventTime.AddMinutes(i),
+                    })
+                    .ToList(),
+            });
+
+        await WaitUntilEventsAreQueryable(client);
+    }
+
+    protected static Options DefaultOptions() => new()
+    {
+        TimeoutSeconds = 120,
+        PollingIntervalMilliseconds = 500,
+    };
+
+    protected static Input DefaultInput() => new()
+    {
+        QueryString = $"fields @timestamp, @message | {StreamFilter} | sort @timestamp asc",
+        LogGroupNames = [LogGroupName],
+        StartTime = FirstEventTime.AddMinutes(-1),
+        EndTime = DateTime.UtcNow.AddMinutes(1),
+    };
+
+    protected Connection DefaultConnection() => new()
+    {
+        AuthenticationType = AuthenticationType.AccessKey,
+        Region = Region.EuNorth1,
+        AccessKeyId = AccessKey,
+        SecretAccessKey = SecretKey,
+    };
+
+    protected TemporaryAwsProfile CreateTemporaryAwsProfile() =>
+        new(AccessKey, SecretKey);
+
+    // Events are indexed for Logs Insights some time after they are accepted, usually within a minute.
+    private static async Task WaitUntilEventsAreQueryable(IAmazonCloudWatchLogs client)
+    {
+        var deadline = DateTime.UtcNow.AddMinutes(3);
+
+        while (DateTime.UtcNow < deadline)
+        {
+            var start = await client.StartQueryAsync(new StartQueryRequest
+            {
+                LogGroupIdentifiers = [LogGroupName],
+                QueryString = $"{StreamFilter} | stats count(*) as total",
+                StartTime = new DateTimeOffset(FirstEventTime.AddMinutes(-1)).ToUnixTimeSeconds(),
+                EndTime = new DateTimeOffset(DateTime.UtcNow.AddMinutes(1)).ToUnixTimeSeconds(),
+            });
+
+            GetQueryResultsResponse response;
+            do
+            {
+                await Task.Delay(1000);
+                response = await client.GetQueryResultsAsync(new GetQueryResultsRequest { QueryId = start.QueryId });
+            }
+            while (response.Status == QueryStatus.Running || response.Status == QueryStatus.Scheduled);
+
+            var total = response.Results?.FirstOrDefault()?.FirstOrDefault(f => f.Field == "total")?.Value;
+            if (total == SeededEventCount.ToString()) return;
+
+            await Task.Delay(5000);
+        }
+
+        throw new InvalidOperationException("Seeded log events did not become queryable by Logs Insights in time.");
+    }
 
     private static string GetEnvVar(string name) => Environment.GetEnvironmentVariable(name) ??
                                                     throw new InvalidOperationException(

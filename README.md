@@ -8,8 +8,9 @@ Frends tasks for AmazonCloudWatch related operations.
 - [Frends.AmazonCloudWatch.PutMetricData](Frends.AmazonCloudWatch.PutMetricData/README.md)
 - [Frends.AmazonCloudWatch.GetMetricData](Frends.AmazonCloudWatch.GetMetricData/README.md)
 - [Frends.AmazonCloudWatch.ListMetrics](Frends.AmazonCloudWatch.ListMetrics/README.md)
+- [Frends.AmazonCloudWatch.GetLogEvents](Frends.AmazonCloudWatch.GetLogEvents/README.md)
+- [Frends.AmazonCloudWatch.PutLogEvents](Frends.AmazonCloudWatch.PutLogEvents/README.md)
 - [Frends.AmazonCloudWatch.RunLogsInsightsQuery](Frends.AmazonCloudWatch.RunLogsInsightsQuery/README.md)
-
 # Contributing
 
 When contributing to this repository, please first discuss the change you wish to make via issue, email, or any other

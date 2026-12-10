@@ -42,7 +42,6 @@ public static class AmazonCloudWatch
         try
         {
             ValidationHandler.Run(input, connection, options);
-            Validate(input);
 
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -83,15 +82,6 @@ public static class AmazonCloudWatch
         {
             return ex.Handle(options);
         }
-    }
-
-    private static void Validate(Input input)
-    {
-        if (input.LogGroupNames.Any(string.IsNullOrWhiteSpace))
-            throw new ArgumentException("Log group names can't be empty.", nameof(input));
-
-        if (RequestBuilder.ToEpochSeconds(input.EndTime) <= RequestBuilder.ToEpochSeconds(input.StartTime))
-            throw new ArgumentException("EndTime must be later than StartTime.", nameof(input));
     }
 
     private static async Task<GetQueryResultsResponse> WaitForCompletion(
@@ -136,7 +126,6 @@ public static class AmazonCloudWatch
                 rows.Add(ResultMapper.MapRow(fields));
             }
 
-            // Guard against the same token being returned again, which would loop forever.
             var nextToken = response.NextToken;
             if (rows.Count >= limit || string.IsNullOrEmpty(nextToken) || nextToken == token) break;
             token = nextToken;

@@ -29,7 +29,8 @@ public class Input
     public string[] LogGroupNames { get; set; }
 
     /// <summary>
-    /// Start of the time range to query, inclusive. CloudWatch uses second precision, fractions of a second are ignored.
+    /// Start of the time range to query, inclusive.
+    /// Leave empty to not limit the start of the range.
     /// DateTime of unspecified kind is treated as UTC, local time is converted to UTC.
     /// </summary>
     /// <example>2025-01-31T12:00:00Z</example>
@@ -37,7 +38,7 @@ public class Input
 
     /// <summary>
     /// End of the time range to query, inclusive. Must be later than StartTime.
-    /// CloudWatch uses second precision, fractions of a second are ignored.
+    /// Leave empty to not limit the end of the range.
     /// DateTime of unspecified kind is treated as UTC, local time is converted to UTC.
     /// </summary>
     /// <example>2025-01-31T13:00:00Z</example>

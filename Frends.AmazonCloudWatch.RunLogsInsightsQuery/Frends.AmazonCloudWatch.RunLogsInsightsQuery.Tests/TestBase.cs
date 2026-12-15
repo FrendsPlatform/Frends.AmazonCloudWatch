@@ -75,6 +75,28 @@ internal abstract class TestBase
         await WaitUntilEventsAreQueryable(client);
     }
 
+    [OneTimeTearDown]
+    public async Task DeleteLogStream()
+    {
+        using var client = new AmazonCloudWatchLogsClient(
+            new BasicAWSCredentials(AccessKey, SecretKey),
+            RegionEndpoint.EUNorth1);
+
+        try
+        {
+            await client.DeleteLogStreamAsync(
+                new DeleteLogStreamRequest
+                {
+                    LogGroupName = LogGroupName,
+                    LogStreamName = LogStreamName,
+                });
+        }
+        catch (ResourceNotFoundException)
+        {
+            // Stream was never created (setup failed earlier) or is already gone.
+        }
+    }
+
     protected static Options DefaultOptions() => new()
     {
         TimeoutSeconds = 120,
@@ -103,33 +125,62 @@ internal abstract class TestBase
     // Events are indexed for Logs Insights some time after they are accepted, usually within a minute.
     private static async Task WaitUntilEventsAreQueryable(IAmazonCloudWatchLogs client)
     {
-        var deadline = DateTime.UtcNow.AddMinutes(3);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var token = deadline.Token;
+        string activeQueryId = null;
 
-        while (DateTime.UtcNow < deadline)
+        try
         {
-            var start = await client.StartQueryAsync(new StartQueryRequest
+            while (true)
             {
-                LogGroupIdentifiers = [LogGroupName],
-                QueryString = $"{StreamFilter} | stats count(*) as total",
-                StartTime = new DateTimeOffset(FirstEventTime.AddMinutes(-1)).ToUnixTimeSeconds(),
-                EndTime = new DateTimeOffset(DateTime.UtcNow.AddMinutes(1)).ToUnixTimeSeconds(),
-            });
+                var start = await client.StartQueryAsync(
+                    new StartQueryRequest
+                    {
+                        LogGroupIdentifiers = [LogGroupName],
+                        QueryString = $"{StreamFilter} | stats count(*) as total",
+                        StartTime = new DateTimeOffset(FirstEventTime.AddMinutes(-1)).ToUnixTimeSeconds(),
+                        EndTime = new DateTimeOffset(DateTime.UtcNow.AddMinutes(1)).ToUnixTimeSeconds(),
+                    },
+                    token);
 
-            GetQueryResultsResponse response;
-            do
-            {
-                await Task.Delay(1000);
-                response = await client.GetQueryResultsAsync(new GetQueryResultsRequest { QueryId = start.QueryId });
+                activeQueryId = start.QueryId;
+
+                GetQueryResultsResponse response;
+                do
+                {
+                    await Task.Delay(1000, token);
+                    response = await client.GetQueryResultsAsync(
+                        new GetQueryResultsRequest { QueryId = activeQueryId },
+                        token);
+                }
+                while (response.Status == QueryStatus.Running || response.Status == QueryStatus.Scheduled);
+
+                activeQueryId = null; // query finished, nothing to stop
+
+                var total = response.Results?.FirstOrDefault()?.FirstOrDefault(f => f.Field == "total")?.Value;
+                if (total == SeededEventCount.ToString()) return;
+
+                await Task.Delay(5000, token);
             }
-            while (response.Status == QueryStatus.Running || response.Status == QueryStatus.Scheduled);
-
-            var total = response.Results?.FirstOrDefault()?.FirstOrDefault(f => f.Field == "total")?.Value;
-            if (total == SeededEventCount.ToString()) return;
-
-            await Task.Delay(5000);
         }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+        {
+            if (activeQueryId is not null)
+            {
+                try
+                {
+                    // Deliberately not using the cancelled token.
+                    await client.StopQueryAsync(new StopQueryRequest { QueryId = activeQueryId });
+                }
+                catch (Exception)
+                {
+                    // Best effort: the query may have just finished.
+                }
+            }
 
-        throw new InvalidOperationException("Seeded log events did not become queryable by Logs Insights in time.");
+            throw new InvalidOperationException(
+                "Seeded log events did not become queryable by Logs Insights in time.");
+        }
     }
 
     private static string GetEnvVar(string name) => Environment.GetEnvironmentVariable(name) ??

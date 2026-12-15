@@ -34,7 +34,7 @@ public class Input
     /// DateTime of unspecified kind is treated as UTC, local time is converted to UTC.
     /// </summary>
     /// <example>2025-01-31T12:00:00Z</example>
-    public DateTime StartTime { get; set; }
+    public DateTime? StartTime { get; set; }
 
     /// <summary>
     /// End of the time range to query, inclusive. Must be later than StartTime.
@@ -42,7 +42,7 @@ public class Input
     /// DateTime of unspecified kind is treated as UTC, local time is converted to UTC.
     /// </summary>
     /// <example>2025-01-31T13:00:00Z</example>
-    public DateTime EndTime { get; set; }
+    public DateTime? EndTime { get; set; }
 
     /// <summary>
     /// Maximum number of rows to return, 1 to 10000.

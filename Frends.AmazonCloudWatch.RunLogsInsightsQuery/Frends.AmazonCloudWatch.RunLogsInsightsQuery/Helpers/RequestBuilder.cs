@@ -11,8 +11,8 @@ internal static class RequestBuilder
         QueryString = input.QueryString,
         QueryLanguage = QueryLanguage.CWLI,
         LogGroupIdentifiers = [.. input.LogGroupNames.Select(name => name.Trim())],
-        StartTime = ToEpochSeconds(input.StartTime),
-        EndTime = ToEpochSeconds(input.EndTime),
+        StartTime = input.StartTime.HasValue ? ToEpochSeconds(input.StartTime.Value) : 0,
+        EndTime = input.EndTime.HasValue ? ToEpochSeconds(input.EndTime.Value) : ToEpochSeconds(DateTime.UtcNow),
         Limit = input.Limit,
     };
 

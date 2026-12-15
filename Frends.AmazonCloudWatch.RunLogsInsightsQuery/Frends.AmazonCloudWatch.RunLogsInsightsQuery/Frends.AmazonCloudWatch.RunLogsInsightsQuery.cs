@@ -39,6 +39,8 @@ public static class AmazonCloudWatch
         Func<Connection, IAmazonCloudWatchLogs> clientFactory,
         CancellationToken cancellationToken)
     {
+        string queryId = null;
+
         try
         {
             ValidationHandler.Run(input, connection, options);
@@ -50,7 +52,6 @@ public static class AmazonCloudWatch
             timeoutSource.CancelAfter(TimeSpan.FromSeconds(options.TimeoutSeconds));
             var token = timeoutSource.Token;
 
-            string queryId = null;
             try
             {
                 var startResponse = await client.StartQueryAsync(RequestBuilder.BuildStartQuery(input), token);
@@ -68,19 +69,25 @@ public static class AmazonCloudWatch
                     Error = null,
                 };
             }
-            catch (OperationCanceledException) when (timeoutSource.IsCancellationRequested)
+            catch (Exception ex)
             {
                 await TryStopQuery(client, queryId);
 
-                if (cancellationToken.IsCancellationRequested) throw;
+                if (ex is OperationCanceledException && timeoutSource.IsCancellationRequested
+                    && !cancellationToken.IsCancellationRequested)
+                {
+                    throw new TimeoutException(
+                        $"Query {queryId ?? "(not started)"} did not complete within {options.TimeoutSeconds} seconds.");
+                }
 
-                throw new TimeoutException(
-                    $"Query {queryId ?? "(not started)"} did not complete within {options.TimeoutSeconds} seconds.");
+                throw;
             }
         }
         catch (Exception ex)
         {
-            return ex.Handle(options);
+            var result = ex.Handle(options);
+            result.QueryId = queryId;
+            return result;
         }
     }
 
